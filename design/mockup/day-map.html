@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A day with Adam: home map mockup</title>
+<style>
+  :root { --bg:#f4f1eb; --ink:#22211f; --mute:#6f6a62; --line:#c9c2b6; --glow:#f3b46b; --card:#fffdf9; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:56px 24px 72px; }
+  .eyebrow { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:0 0 10px; }
+  h1 { font-size:clamp(28px,4vw,44px); line-height:1.1; font-weight:500; margin:0 0 28px; letter-spacing:-.01em; }
+
+  .stage { position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#ece7de; }
+  .map { position:absolute; inset:0; transform-origin:50% 50%; transition:transform .9s cubic-bezier(.2,.7,.1,1), opacity .9s; }
+  .map svg { width:100%; height:100%; display:block; }
+  .map .room { fill:#f7f3ec; stroke:var(--ink); stroke-width:1.4; }
+  .map .lbl { font-size:11px; letter-spacing:.08em; text-transform:uppercase; fill:var(--mute); }
+  .map .hot { cursor:pointer; }
+  .map .hot .room { transition:fill .3s; }
+  .map .hot:hover .room, .map .hot:focus .room { fill:#fff8ee; }
+  .map .hot:focus { outline:none; }
+  .map .hot:focus-visible .room { stroke:#b5763a; stroke-width:2.4; }
+  .pulse { fill:var(--glow); }
+  .pulse-ring { fill:none; stroke:var(--glow); stroke-width:1.5; transform-box:fill-box; transform-origin:center; animation:ring 2.4s ease-out infinite; }
+  @keyframes ring { from { transform:scale(.6); opacity:.9 } to { transform:scale(2.6); opacity:0 } }
+  .dev-plug { fill:#e9dfcf; stroke:#8a7558; stroke-width:1; }
+  .dev-spk { fill:#d9cdb8; stroke:#8a7558; stroke-width:1; }
+
+  .photo { position:absolute; inset:0; background-size:cover; background-position:center; clip-path:inset(50% 50% 50% 50% round 8px); transition:clip-path .9s cubic-bezier(.2,.7,.1,1); pointer-events:none; }
+  .photo.open { pointer-events:auto; }
+  .back { position:absolute; top:14px; left:14px; z-index:3; border:0; background:rgba(255,253,249,.9); color:var(--ink); font:inherit; font-size:14px; padding:8px 14px; border-radius:999px; cursor:pointer; opacity:0; transform:translateY(-4px); transition:opacity .3s, transform .3s; }
+  .stage.zoomed .back { opacity:1; transform:none; }
+
+  .card { position:absolute; left:20px; bottom:20px; z-index:3; width:min(360px, calc(100% - 40px)); background:var(--card); border-radius:12px; padding:18px 18px 16px; box-shadow:0 10px 30px rgba(34,33,31,.14); opacity:0; transform:translateY(8px); transition:opacity .35s .45s, transform .35s .45s; }
+  .stage.zoomed .card { opacity:1; transform:none; }
+  .card.right { left:auto; right:20px; }
+  .card .t { font-size:13px; color:var(--mute); margin:0 0 2px; }
+  .card h2 { font-size:20px; font-weight:500; margin:0 0 6px; }
+  .card .narr { font-size:14px; color:var(--mute); margin:0 0 12px; }
+  .msg { background:#f2ede4; border-radius:10px; padding:10px 12px; font-size:15px; margin:0 0 10px; }
+  .msg b { font-weight:600; display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:#9a6a35; margin-bottom:2px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chips button { font:inherit; font-size:14px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px; padding:7px 14px; cursor:pointer; min-height:36px; }
+  .chips button:hover { border-color:var(--ink); }
+  .done { font-size:14px; margin:10px 0 0; color:var(--ink); min-height:1.45em; }
+
+  .day { display:flex; align-items:center; gap:14px; margin-top:18px; flex-wrap:wrap; }
+  .play { font:inherit; font-size:15px; border:0; background:var(--ink); color:#fff; border-radius:999px; padding:10px 18px; cursor:pointer; min-height:44px; }
+  .times { display:flex; gap:4px; flex:1; min-width:0; }
+  .times button { flex:1; font:inherit; font-size:13px; border:0; border-top:2px solid var(--line); background:none; color:var(--mute); padding:10px 4px 4px; text-align:left; cursor:pointer; min-height:44px; }
+  .times button[aria-current="true"] { border-color:var(--ink); color:var(--ink); }
+  .times button span { display:block; font-size:12px; }
+
+  @media (max-width:720px) {
+    main { padding:32px 16px 48px; }
+    .stage { aspect-ratio:4/3; }
+    .card { position:static; width:auto; margin-top:12px; box-shadow:none; border:1px solid #e6e0d6; display:none; }
+    .stage.zoomed + .cardslot .card, .cardslot .card.show { display:block; opacity:1; transform:none; }
+    .times button span { display:none; }
+  }
+  @media (prefers-reduced-motion:reduce) { .map, .photo, .card, .back { transition:none !important; } .pulse-ring { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Mockup, not live</p>
+  <h1>A day with Adam</h1>
+
+  <div class="stage" id="stage">
+    <div class="map" id="map">
+      <svg viewBox="0 0 1100 620" role="img" aria-label="Section through the family's house">
+        <!-- garden -->
+        <line x1="40" y1="540" x2="1060" y2="540" stroke="#22211f" stroke-width="1.4"/>
+        <rect x="860" y="470" width="70" height="70" fill="none" stroke="#22211f" stroke-width="1.2"/><path d="M852 472 L895 446 L938 472" fill="none" stroke="#22211f" stroke-width="1.2"/>
+        <text class="lbl" x="905" y="566" text-anchor="middle">Garden</text>
+        <!-- roof -->
+        <path d="M130 120 L300 40 L640 40 L800 120" fill="none" stroke="#22211f" stroke-width="1.4"/>
+        <!-- first floor -->
+        <g class="hot" data-i="4" tabindex="0" role="button" aria-label="9:40 pm, nursery">
+          <rect class="room" x="130" y="120" width="190" height="210"/><text class="lbl" x="225" y="146" text-anchor="middle">Nursery</text>
+        </g>
+        <rect class="room" x="320" y="120" width="170" height="210"/><text class="lbl" x="405" y="146" text-anchor="middle">Gran</text>
+        <rect class="room" x="490" y="120" width="150" height="210"/><text class="lbl" x="565" y="146" text-anchor="middle">Theo</text>
+        <rect class="room" x="640" y="120" width="160" height="210"/><text class="lbl" x="720" y="146" text-anchor="middle">Bathroom</text>
+        <!-- ground floor -->
+        <g class="hot" data-i="1" tabindex="0" role="button" aria-label="11:30 am, hall">
+          <rect class="room" x="130" y="330" width="150" height="210"/><text class="lbl" x="205" y="356" text-anchor="middle">Hall</text>
+        </g>
+        <path d="M150 540 L150 520 L172 520 L172 500 L194 500 L194 480 L216 480 L216 460 L238 460 L238 440 L260 440 L260 420" fill="none" stroke="#22211f" stroke-width="1"/>
+        <g class="hot" data-i="3" tabindex="0" role="button" aria-label="5:45 pm, living room">
+          <rect class="room" x="280" y="330" width="190" height="210"/><text class="lbl" x="375" y="356" text-anchor="middle">Living room</text>
+        </g>
+        <g class="hot" data-i="2" tabindex="0" role="button" aria-label="2:15 pm, kitchen">
+          <rect class="room" x="470" y="330" width="210" height="210"/><text class="lbl" x="575" y="356" text-anchor="middle">Kitchen</text>
+        </g>
+        <g class="hot" data-i="0" tabindex="0" role="button" aria-label="6:50 am, utility room">
+          <rect class="room" x="680" y="330" width="120" height="210"/><text class="lbl" x="740" y="356" text-anchor="middle">Utility</text>
+        </g>
+        <!-- Adam devices -->
+        <rect class="dev-spk" x="560" y="494" width="30" height="18" rx="5"/>
+        <rect class="dev-plug" x="262" y="500" width="10" height="10" rx="3"/>
+        <rect class="dev-plug" x="782" y="500" width="10" height="10" rx="3"/>
+        <rect class="dev-plug" x="300" y="300" width="10" height="10" rx="3"/>
+        <rect class="dev-plug" x="470" y="300" width="10" height="10" rx="3"/>
+        <!-- moments -->
+        <g id="dots"></g>
+      </svg>
+    </div>
+    <div class="photo" id="photo" role="img"></div>
+    <button class="back" id="back" type="button">← Whole home</button>
+    <div class="card" id="card"></div>
+  </div>
+  <div class="cardslot" id="cardslot"></div>
+
+  <div class="day">
+    <button class="play" id="play" type="button">Play the day</button>
+    <div class="times" id="times"></div>
+  </div>
+</main>
+
+<script>
+const S = [
+  { img:'../weave/scene1-kit-v2.jpg', time:'6:50 am', room:'Utility', side:'l', head:'Kit day.', rect:[680,330,120,210], dot:[787,505],
+    narr:'Adam remembers what the family has told it, and says it at the moment it matters.',
+    msg:'Today is PE. Theo’s kit is by the dryer.', chips:['Thanks'], done:'Reminding Theo.' },
+  { img:'../weave/scene2-door-v1.jpg', time:'11:30 am', room:'Hall', side:'l', head:'A knock at the door.', rect:[130,330,150,210], dot:[267,505],
+    narr:'Dan is in the garden and cannot hear the door. Adam hears the knock and tells him.',
+    msg:'Someone is knocking at the front door.', chips:['Tell Dan','Leave it'], done:'Telling Dan. He is on his way.' },
+  { img:'../weave/scene3-smoke-v1.jpg', time:'2:15 pm', room:'Kitchen', side:'r', head:'The smoke alarm.', rect:[470,330,210,210], dot:[575,503],
+    narr:'Adam always listens for smoke and CO alarms, day and night.',
+    msg:'The smoke alarm is sounding in the kitchen.', chips:['Call Dan','Call Maya'], done:'Dan has headphones on upstairs. Calling him now.' },
+  { img:'../weave/scene4-fall-v1.jpg', time:'5:45 pm', room:'Living room', side:'l', head:'A fall.', rect:[280,330,190,210], dot:[375,470],
+    narr:'Adam listens for the sounds that mean something is wrong, and gets the right person there on time.',
+    msg:'I heard a fall in the living room. Gran is not answering.', chips:['Tell Maya and Dan','She’s okay'], done:'Telling Maya and Dan. Calling 999 if they do not answer.' },
+  { img:'../weave/scene5-june-v1.jpg', time:'9:40 pm', room:'Nursery', side:'r', head:'June is awake.', rect:[130,120,190,210], dot:[305,305],
+    narr:'Maya and Dan are downstairs with the TV on. Adam hears June upstairs and tells them.',
+    msg:'June is crying in the nursery.', chips:['Maya','Dan'], done:'Telling Maya. It is her turn tonight.' },
+];
+const VB = [1100, 620];
+const stage = document.getElementById('stage'), map = document.getElementById('map'), photo = document.getElementById('photo');
+const card = document.getElementById('card'), cardslot = document.getElementById('cardslot');
+const times = document.getElementById('times'), play = document.getElementById('play');
+const mobile = matchMedia('(max-width:720px)');
+let cur = -1, timer = null;
+
+// map coords -> % of the stage (svg is letterboxed with "meet")
+function toPct(x, y) {
+  const r = stage.getBoundingClientRect(), s = Math.min(r.width / VB[0], r.height / VB[1]);
+  const ox = (r.width - VB[0] * s) / 2, oy = (r.height - VB[1] * s) / 2;
+  return [(ox + x * s) / r.width * 100, (oy + y * s) / r.height * 100];
+}
+function clipFor(rect) {
+  const [l, t] = toPct(rect[0], rect[1]), [rr, b] = toPct(rect[0] + rect[2], rect[1] + rect[3]);
+  return `inset(${t}% ${100 - rr}% ${100 - b}% ${l}% round 6px)`;
+}
+
+// dots and timeline
+const dots = document.getElementById('dots');
+S.forEach((m, i) => {
+  dots.insertAdjacentHTML('beforeend', `<circle class="pulse-ring" cx="${m.dot[0]}" cy="${m.dot[1]}" r="7"/><circle class="pulse" cx="${m.dot[0]}" cy="${m.dot[1]}" r="4"/>`);
+  const b = document.createElement('button');
+  b.type = 'button'; b.innerHTML = `${m.time}<span>${m.room}</span>`;
+  b.onclick = () => { stop(); open(i); };
+  times.appendChild(b);
+  new Image().src = m.img;
+});
+document.querySelectorAll('.hot').forEach(g => {
+  const go = () => { stop(); open(+g.dataset.i); };
+  g.addEventListener('click', go);
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+});
+
+function renderCard(i) {
+  const m = S[i];
+  const html = `<p class="t">${m.time} · ${m.room}</p><h2>${m.head}</h2><p class="narr">${m.narr}</p>
+    <p class="msg"><b>Adam</b>${m.msg}</p>
+    <div class="chips">${m.chips.map(c => `<button type="button">${c}</button>`).join('')}</div>
+    <p class="done" aria-live="polite"></p>`;
+  const target = mobile.matches ? cardslot : stage;
+  card.innerHTML = html;
+  if (card.parentNode !== target) target.appendChild(card);
+  card.classList.toggle('show', mobile.matches);
+  card.classList.toggle('right', m.side === 'r');
+  card.querySelectorAll('.chips button').forEach(b => b.onclick = () => { stop(); card.querySelector('.done').textContent = m.done; });
+}
+
+function open(i) {
+  const m = S[i];
+  cur = i;
+  [...times.children].forEach((b, j) => b.setAttribute('aria-current', j === i));
+  // start the photo at the room's outline, then grow it to fill the frame
+  photo.style.transition = 'none';
+  photo.style.backgroundImage = `url(${m.img})`;
+  photo.setAttribute('aria-label', `${m.room}, ${m.time}`);
+  photo.style.clipPath = clipFor(m.rect);
+  photo.getBoundingClientRect();
+  photo.style.transition = '';
+  // push the map in toward the same room
+  const [cx, cy] = toPct(m.rect[0] + m.rect[2] / 2, m.rect[1] + m.rect[3] / 2);
+  map.style.transformOrigin = `${cx}% ${cy}%`;
+  map.style.transform = 'scale(2.4)';
+  requestAnimationFrame(() => { photo.style.clipPath = 'inset(0% 0% 0% 0% round 0px)'; photo.classList.add('open'); });
+  stage.classList.add('zoomed');
+  renderCard(i);
+}
+function close() {
+  if (cur < 0) return;
+  photo.style.clipPath = clipFor(S[cur].rect);
+  photo.classList.remove('open');
+  map.style.transform = 'scale(1)';
+  stage.classList.remove('zoomed');
+  card.classList.remove('show');
+  [...times.children].forEach(b => b.setAttribute('aria-current', false));
+  cur = -1;
+}
+document.getElementById('back').onclick = () => { stop(); close(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { stop(); close(); } });
+
+// play the day: zoom in, hold, zoom out, next room
+function stop() { clearTimeout(timer); timer = null; play.textContent = 'Play the day'; }
+function step(i) {
+  if (i >= S.length) { close(); stop(); return; }
+  open(i);
+  timer = setTimeout(() => { close(); timer = setTimeout(() => step(i + 1), 1100); }, 4200);
+}
+play.onclick = () => { if (timer) { stop(); return; } play.textContent = 'Pause'; close(); timer = setTimeout(() => step(0), cur < 0 ? 0 : 900); };
+addEventListener('resize', () => { if (cur >= 0) { map.style.transformOrigin = ''; renderCard(cur); } });
+</script>
+</body>
+</html>
