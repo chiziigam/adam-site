@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cue and the Cues</title>
+<style>
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; src: url(../../assets/fonts/instrument-sans.woff2) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f1012; color: #f2f1ee; font-family: 'Instrument Sans', system-ui, sans-serif; }
+.sheet { width: 1500px; padding: 44px 52px 52px; display: grid; grid-template-columns: 640px 1fr; grid-template-rows: auto auto; gap: 18px; }
+.panel { border-radius: 28px; padding: 30px 34px; }
+.stage { grid-row: span 2; background: radial-gradient(120% 90% at 50% 35%, #f1eee8, #dedad2); color: #1d1c1a; display: flex; flex-direction: column; }
+.stage h1 { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.04em; }
+.stage p { margin: 8px 0 0; font-size: 17px; line-height: 1.45; color: #6b675f; max-width: 40ch; }
+.stage canvas { margin: auto auto 6px; }
+.dark { background: #18191c; }
+h3 { margin: 0 0 20px; font-size: 15px; font-weight: 500; color: #9a978f; }
+.family { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.family b { display: block; margin-top: 12px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.family span { display: block; margin-top: 2px; font-size: 14px; color: #9a978f; }
+.family canvas, .states canvas { margin: 0 auto; display: block; }
+.states { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: 14px; color: #c9c6bf; }
+.states div canvas { margin-bottom: 8px; }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.chip { border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 20px; }
+.chip > div { display: flex; gap: 10px; align-items: flex-start; }
+.chip.d { background: #0b0c0e; } .chip.l { background: #f4f2ee; color: #1d1c1a; }
+.chip canvas { flex: none; margin-top: -2px; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="panel stage">
+    <h1>Cue</h1>
+    <p>The cue ball sets every other ball moving. Cue starts the other Cues.</p>
+    <canvas data-cue="cue" data-pose="hero" data-size="470" data-shadow="1"></canvas>
+  </div>
+  <div class="panel dark">
+    <h3>The family</h3>
+    <div class="family">
+      <div><canvas data-cue="cue" data-pose="listen" data-size="150"></canvas><b>Cue</b><span>the main one</span></div>
+      <div><canvas data-cue="shopping" data-pose="side" data-size="150"></canvas><b>Shopping</b><span>orange stripe</span></div>
+      <div><canvas data-cue="email" data-pose="lid" data-size="150"></canvas><b>Email</b><span>purple solid</span></div>
+      <div><canvas data-cue="home" data-pose="content" data-size="150"></canvas><b>Home</b><span>yellow stripe</span></div>
+    </div>
+  </div>
+  <div class="panel dark">
+    <h3>What Cue is doing</h3>
+    <div class="states">
+      <div><canvas data-cue="cue" data-pose="rest" data-size="104"></canvas>Resting</div>
+      <div><canvas data-cue="cue" data-pose="listen" data-size="104"></canvas>Listening</div>
+      <div><canvas data-cue="cue" data-pose="work" data-size="104"></canvas>Working</div>
+      <div><canvas data-cue="cue" data-pose="needs" data-size="104"></canvas>Needs you</div>
+      <div><canvas data-cue="cue" data-pose="done" data-size="104"></canvas>Done</div>
+    </div>
+    <div class="chips">
+      <div class="chip d">
+        <div><canvas data-cue="cue" data-pose="needs" data-size="24"></canvas>The shop is ready, £58.40. Shall I pay?</div>
+        <div><canvas data-cue="shopping" data-pose="side" data-size="24"></canvas>Two items were out of stock. I picked the closest.</div>
+      </div>
+      <div class="chip l">
+        <div><canvas data-cue="cue" data-pose="done" data-size="24"></canvas>Paid. It arrives tomorrow, 8 to 10.</div>
+        <div><canvas data-cue="email" data-pose="lid" data-size="24"></canvas>Two replies drafted. Nothing sent.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// Each Cue is a real pool ball, rendered per pixel: a sphere with a rotation,
+// a colour (solid, or a stripe band on white), the white number circle, and eyes
+// printed inside that circle. Shading is done once over everything, so the print sits on the ball.
+const CUES = {
+  cue:      { col: [24, 64, 196],  stripe: false },
+  shopping: { col: [236, 104, 28], stripe: true },
+  email:    { col: [92, 44, 150],  stripe: false },
+  home:     { col: [244, 182, 16], stripe: true }
+};
+// yaw: turn left/right, pitch: look up (-) / down (+), roll: head tilt. Angles in degrees.
+const POSES = {
+  hero:    { yaw: -24, pitch: -16, roll: -8,  eyes: 'open', lean: 0.16 },
+  rest:    { yaw: -34, pitch: -24, roll: -10, eyes: 'open', lean: 0.18 },
+  listen:  { yaw: -4,  pitch: -4,  roll: 0,   eyes: 'open', lean: 0.1 },
+  work:    { yaw: 40,  pitch: 14,  roll: 6,   eyes: 'lid',  lean: -0.1 },
+  needs:   { yaw: 0,   pitch: -8,  roll: 4,   eyes: 'wide', lean: 0.06 },
+  done:    { yaw: -10, pitch: -10, roll: -6,  eyes: 'happy', lean: 0 },
+  side:    { yaw: 30,  pitch: -6,  roll: 8,   eyes: 'open', lean: -0.2 },
+  lid:     { yaw: -14, pitch: 10,  roll: -4,  eyes: 'lid',  lean: 0.12 },
+  content: { yaw: -8,  pitch: -12, roll: 10,  eyes: 'happy', lean: 0 }
+};
+const DISC = Math.cos(0.43);          // number circle, angular radius
+const BAND = 0.5;                      // stripe half-height (sin of latitude)
+const INK = [11, 12, 16], IVORY = [252, 249, 241], WHITE = [250, 248, 242];
+const L = norm([-0.48, -0.64, 0.6]);   // key light, upper left, in front
+const H = norm([L[0], L[1], L[2] + 1]);
+function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l); }
+function rot(p) {                      // local -> world rotation matrix
+  const r = Math.PI / 180, a = p.yaw * r, b = -p.pitch * r, c = p.roll * r;
+  const Ry = [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
+  const Rx = [[1, 0, 0], [0, Math.cos(b), -Math.sin(b)], [0, Math.sin(b), Math.cos(b)]];
+  const Rz = [[Math.cos(c), -Math.sin(c), 0], [Math.sin(c), Math.cos(c), 0], [0, 0, 1]];
+  const mul = (A, B) => A.map(row => [0, 1, 2].map(j => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
+  return mul(Rz, mul(Ry, Rx));
+}
+// eyes, in the tangent plane of the number circle (units of ball radius, y down)
+function inEye(u, v, pose) {
+  const s = pose.eyes === 'wide' ? 1.12 : 1;
+  for (const side of [-1, 1]) {
+    let x = u - side * 0.118, y = v + 0.02;
+    const c = Math.cos(pose.lean), sn = Math.sin(pose.lean);
+    const xr = x * c + y * sn, yr = -x * sn + y * c;
+    if (pose.eyes === 'happy') {
+      const d = Math.hypot(xr, yr - 0.05);
+      if (Math.abs(d - 0.062) < 0.018 && yr < 0.035) return true;
+      continue;
+    }
+    const rx = 0.054 * s, ry = 0.11 * s;
+    if ((xr / rx) ** 2 + (yr / ry) ** 2 < 1) {
+      if (pose.eyes === 'lid' && yr < -ry * 0.18) continue;   // flat upper lid: focused
+      return true;
+    }
+  }
+  return false;
+}
+const lin = c => (c / 255) ** 2.2, srgb = c => 255 * Math.min(1, Math.max(0, c)) ** (1 / 2.2);
+function surface(cue, pose, M, n) {
+  // world normal -> local point on the ball
+  const p = [M[0][0] * n[0] + M[1][0] * n[1] + M[2][0] * n[2],
+             M[0][1] * n[0] + M[1][1] * n[1] + M[2][1] * n[2],
+             M[0][2] * n[0] + M[1][2] * n[1] + M[2][2] * n[2]];
+  let base = cue.stripe ? (Math.abs(p[1]) < BAND ? cue.col : WHITE) : cue.col;
+  if (p[2] > DISC) {
+    base = inEye(p[0], p[1], pose) ? INK : IVORY;
+    // thin soft edge where the circle meets the colour
+  }
+  return base;
+}
+function shade(base, n) {
+  const ndl = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+  const ndh = Math.max(0, n[0] * H[0] + n[1] * H[1] + n[2] * H[2]);
+  const bounce = Math.max(0, n[1]) ** 3 * 0.22;                     // light coming back off the table
+  const fres = (1 - n[2]) ** 4;
+  const diff = 0.18 + 0.86 * ndl + bounce;
+  const sharp = ndh > 0.9975 ? 1 : ndh > 0.9955 ? (ndh - 0.9955) / 0.002 : 0;   // crisp window highlight
+  const spec = sharp * 0.9 + ndh ** 26 * 0.16 + ndh ** 300 * 0.35 + fres * 0.1;
+  return base.map(c => srgb(lin(c) * diff + spec));
+}
+function draw(canvas) {
+  const cue = CUES[canvas.dataset.cue], pose = POSES[canvas.dataset.pose];
+  const size = +canvas.dataset.size, dpr = 2, out = size * dpr, ss = 3, big = out * ss;
+  const pad = canvas.dataset.shadow ? 0.22 : 0;
+  const H2 = Math.round(big * (1 + pad));
+  const off = new OffscreenCanvas(big, H2), ctx = off.getContext('2d');
+  if (canvas.dataset.shadow) {                     // soft contact shadow under the ball
+    const g = ctx.createRadialGradient(big / 2, big * 0.99, 0, big / 2, big * 0.99, big * 0.46);
+    g.addColorStop(0, 'rgba(40,32,20,.42)'); g.addColorStop(0.45, 'rgba(40,32,20,.14)'); g.addColorStop(1, 'rgba(40,32,20,0)');
+    ctx.save(); ctx.translate(0, big * 0.99); ctx.scale(1, 0.2); ctx.translate(0, -big * 0.99);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, big, H2 / 0.2); ctx.restore();
+  }
+  const img = ctx.getImageData(0, 0, big, big), d = img.data, M = rot(pose), R = big / 2 - 1;
+  for (let j = 0; j < big; j++) for (let i = 0; i < big; i++) {
+    const x = (i + 0.5 - big / 2) / R, y = (j + 0.5 - big / 2) / R, rr = x * x + y * y;
+    if (rr >= 1) continue;
+    const n = [x, y, Math.sqrt(1 - rr)];
+    const c = shade(surface(cue, pose, M, n), n), k = (j * big + i) * 4;
+    d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+  }
+  // keep the shadow under the ball: composite the sphere over what is already there
+  const sphere = new OffscreenCanvas(big, big); sphere.getContext('2d').putImageData(img, 0, 0);
+  ctx.drawImage(sphere, 0, 0);
+  canvas.width = out; canvas.height = Math.round(out * (1 + pad));
+  canvas.style.width = size + 'px'; canvas.style.height = Math.round(size * (1 + pad)) + 'px';
+  const c2 = canvas.getContext('2d'); c2.imageSmoothingQuality = 'high';
+  c2.drawImage(off, 0, 0, canvas.width, canvas.height);
+}
+document.querySelectorAll('canvas[data-cue]').forEach(draw);
+</script>
+</body>
+</html>
