@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day story: three options</title>
+<style>
+  :root { --bg:#f4f1eb; --ink:#22211f; --mute:#6f6a62; --glow:#f0b66e; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Inter, system-ui, -apple-system, sans-serif; }
+  .frame { position:relative; width:100vw; height:100vh; overflow:hidden; display:none; }
+  body[data-v="a"] #a, body[data-v="b"] #b, body[data-v="c"] #c { display:block; }
+  .note { font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+
+  /* A: editorial scroll, full-bleed scene, small floor plan */
+  #a .bg { position:absolute; inset:0; background:url(../weave/scene4-fall-v1.jpg) center/cover; }
+  #a .shade { position:absolute; inset:0; background:linear-gradient(90deg, rgba(20,18,15,.55) 0%, rgba(20,18,15,0) 45%); }
+  #a .copy { position:absolute; left:56px; top:50%; transform:translateY(-50%); color:#fff; max-width:420px; }
+  #a .time { font-size:88px; font-weight:300; letter-spacing:-.03em; line-height:1; margin:0 0 18px; font-variant-numeric:tabular-nums; }
+  #a h2 { font-size:30px; font-weight:500; margin:0 0 10px; }
+  #a .narr { font-size:17px; opacity:.85; margin:0; }
+  #a .rail { position:absolute; left:56px; bottom:40px; display:flex; gap:22px; color:rgba(255,255,255,.55); font-size:14px; font-variant-numeric:tabular-nums; }
+  #a .rail b { color:#fff; font-weight:500; }
+  .notif { position:absolute; top:40px; right:40px; width:340px; background:rgba(252,250,246,.94); backdrop-filter:blur(14px); border-radius:18px; padding:14px 16px; box-shadow:0 12px 40px rgba(0,0,0,.22); }
+  .notif .who { display:flex; justify-content:space-between; font-size:13px; color:var(--mute); margin-bottom:4px; }
+  .notif .who b { color:var(--ink); font-weight:600; }
+  .notif p { margin:0 0 10px; font-size:15px; }
+  .notif .chips { display:flex; gap:8px; }
+  .notif .chips span { font-size:13px; border:1px solid #d6cfc3; border-radius:999px; padding:6px 12px; background:#fff; }
+  .plan { position:absolute; right:40px; bottom:40px; background:rgba(252,250,246,.9); backdrop-filter:blur(10px); border-radius:12px; padding:12px 14px 10px; }
+  .plan svg { display:block; width:190px; height:auto; }
+  .plan rect { fill:none; stroke:#8b8378; stroke-width:1; }
+  .plan rect.on { fill:var(--glow); stroke:#22211f; }
+  .plan text { font-size:7px; fill:#6f6a62; letter-spacing:.05em; text-transform:uppercase; }
+  .plan .cap { font-size:12px; color:var(--mute); margin-top:6px; }
+
+  /* B: the house built from the room photos */
+  #b { background:var(--bg); padding:44px 56px; }
+  #b h2 { font-size:28px; font-weight:500; margin:0 0 4px; }
+  #b .sub { color:var(--mute); margin:0 0 26px; }
+  #b .house { position:relative; display:grid; grid-template-columns:1.1fr 1fr 1.25fr .8fr; grid-template-rows:1fr 1fr; gap:6px; width:min(980px, 70vw); height:calc(100vh - 230px); }
+  #b .roof { position:absolute; left:0; right:0; top:-22px; height:16px; border-top:1px solid #22211f; }
+  #b .room { position:relative; background-size:cover; background-position:center; border-radius:3px; filter:grayscale(.35) brightness(.78); opacity:.55; }
+  #b .room.on { filter:none; opacity:1; outline:2px solid var(--glow); outline-offset:3px; }
+  #b .room.empty { background:#e6e0d5; filter:none; opacity:.7; }
+  #b .room i { position:absolute; left:10px; bottom:8px; font-style:normal; font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.5); }
+  #b .room.empty i { color:var(--mute); text-shadow:none; }
+  #b .room span { position:absolute; right:8px; top:8px; font-size:12px; color:#fff; background:rgba(0,0,0,.35); padding:2px 7px; border-radius:999px; font-variant-numeric:tabular-nums; }
+  #b .notif { top:auto; bottom:44px; right:56px; }
+
+  /* C: Adam's message leads, room behind */
+  #c .bg { position:absolute; inset:-30px; background:url(../weave/scene4-fall-v1.jpg) center/cover; filter:blur(18px) brightness(.55); transform:scale(1.05); }
+  #c .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; text-align:center; }
+  #c .time { font-size:96px; font-weight:300; letter-spacing:-.03em; line-height:1; margin:0 0 6px; }
+  #c .day { font-size:16px; opacity:.75; margin:0 0 36px; }
+  #c .notif { position:static; width:420px; text-align:left; color:var(--ink); }
+  #c .notif p { font-size:17px; }
+  #c .who-line { margin-top:26px; font-size:15px; opacity:.8; max-width:440px; }
+</style>
+</head>
+<body>
+<section class="frame" id="a">
+  <div class="bg"></div><div class="shade"></div>
+  <div class="copy">
+    <p class="time">5:45 pm</p>
+    <h2>A fall.</h2>
+    <p class="narr">Adam listens for the sounds that mean something is wrong, and gets the right person there on time.</p>
+  </div>
+  <div class="rail"><span>6:50</span><span>11:30</span><span>2:15</span><b>5:45</b><span>9:40</span></div>
+  <div class="notif"><div class="who"><b>Adam</b><span>now</span></div><p>I heard a fall in the living room. Gran is not answering.</p><div class="chips"><span>Tell Maya and Dan</span><span>She’s okay</span></div></div>
+  <div class="plan">
+    <svg viewBox="0 0 200 104">
+      <rect x="2" y="2" width="48" height="46"/><text x="6" y="12">Nursery</text>
+      <rect x="50" y="2" width="48" height="46"/><text x="54" y="12">Gran</text>
+      <rect x="98" y="2" width="48" height="46"/><text x="102" y="12">Theo</text>
+      <rect x="146" y="2" width="52" height="46"/><text x="150" y="12">Bath</text>
+      <rect x="2" y="56" width="40" height="46"/><text x="6" y="66">Hall</text>
+      <rect class="on" x="42" y="56" width="56" height="46"/><text x="46" y="66">Living</text>
+      <rect x="98" y="56" width="62" height="46"/><text x="102" y="66">Kitchen</text>
+      <rect x="160" y="56" width="38" height="46"/><text x="164" y="66">Utility</text>
+    </svg>
+    <div class="cap">Living room, ground floor</div>
+  </div>
+</section>
+
+<section class="frame" id="b">
+  <h2>A day with Adam</h2>
+  <p class="sub">One home, five moments. The room lights up when something happens.</p>
+  <div class="house">
+    <div class="roof"></div>
+    <div class="room" style="background-image:url(../weave/scene5-june-v1.jpg)"><span>9:40 pm</span><i>Nursery</i></div>
+    <div class="room empty"><i>Gran</i></div>
+    <div class="room empty"><i>Theo</i></div>
+    <div class="room empty"><i>Bathroom</i></div>
+    <div class="room" style="background-image:url(../weave/scene2-door-v1.jpg)"><span>11:30 am</span><i>Hall</i></div>
+    <div class="room on" style="background-image:url(../weave/scene4-fall-v1.jpg)"><span>5:45 pm</span><i>Living room</i></div>
+    <div class="room" style="background-image:url(../weave/scene3-smoke-v1.jpg)"><span>2:15 pm</span><i>Kitchen</i></div>
+    <div class="room" style="background-image:url(../weave/scene1-kit-v2.jpg)"><span>6:50 am</span><i>Utility</i></div>
+  </div>
+  <div class="notif"><div class="who"><b>Adam</b><span>5:45 pm</span></div><p>I heard a fall in the living room. Gran is not answering.</p><div class="chips"><span>Tell Maya and Dan</span><span>She’s okay</span></div></div>
+</section>
+
+<section class="frame" id="c">
+  <div class="bg"></div>
+  <div class="center">
+    <p class="time">5:45</p>
+    <p class="day">Living room</p>
+    <div class="notif"><div class="who"><b>Adam</b><span>now</span></div><p>I heard a fall in the living room. Gran is not answering.</p><div class="chips"><span>Tell Maya and Dan</span><span>She’s okay</span></div></div>
+    <p class="who-line">Adam listens for the sounds that mean something is wrong, and gets the right person there on time.</p>
+  </div>
+</section>
+<script>document.body.dataset.v = new URLSearchParams(location.search).get('v') || 'a';</script>
+</body>
+</html>
