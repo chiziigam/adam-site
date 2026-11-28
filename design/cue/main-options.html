@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Main Cue: three options</title>
+<style>
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; src: url(../../assets/fonts/instrument-sans.woff2) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #111214; color: #f2f1ee; font-family: 'Instrument Sans', system-ui, sans-serif; }
+.sheet { width: 1500px; padding: 64px 72px 72px; }
+.row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.opt { background: #1a1b1e; border-radius: 28px; padding: 56px 40px 36px; display: flex; flex-direction: column; align-items: center; }
+.big { width: 260px; height: 260px; }
+.big svg, .sm svg { width: 100%; height: 100%; display: block; overflow: visible; }
+h2 { margin: 44px 0 6px; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+p { margin: 0; font-size: 16px; color: #9a978f; text-align: center; max-width: 30ch; line-height: 1.45; }
+.sizes { display: flex; gap: 14px; margin-top: 32px; align-items: center; }
+.chip { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; font-size: 14px; }
+.chip.dark { background: #0d0e10; color: #f2f1ee; }
+.chip.light { background: #f4f2ee; color: #1d1c1a; }
+.sm { width: 24px; height: 24px; flex: none; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="row">
+    <div class="opt">
+      <div class="big" data-k="ball"></div>
+      <h2>1. Cue ball</h2>
+      <p>A blue ball. The white spot where the number would be is its face.</p>
+      <div class="sizes"><span class="chip dark"><span class="sm" data-k="ball"></span>Shall I pay?</span><span class="chip light"><span class="sm" data-k="ball"></span>Shall I pay?</span></div>
+    </div>
+    <div class="opt">
+      <div class="big" data-k="light"></div>
+      <h2>2. Cue light</h2>
+      <p>A ring of stage bulbs, like the light that tells an actor to go on. Ready when you are.</p>
+      <div class="sizes"><span class="chip dark"><span class="sm" data-k="light"></span>Shall I pay?</span><span class="chip light"><span class="sm" data-k="light"></span>Shall I pay?</span></div>
+    </div>
+    <div class="opt">
+      <div class="big" data-k="spark"></div>
+      <h2>3. Spark</h2>
+      <p>A soft, chunky burst. Bouncy and keen. The closest to Sunny.</p>
+      <div class="sizes"><span class="chip dark"><span class="sm" data-k="spark"></span>Shall I pay?</span><span class="chip light"><span class="sm" data-k="spark"></span>Shall I pay?</span></div>
+    </div>
+  </div>
+</div>
+<script>
+// One face for the main Cue: two upright eyes and a thin smile, small like Sunny's.
+function face(cx, cy, s, ink) {
+  const ew = 3.4 * s, eh = 7.4 * s, gap = 4.6 * s;
+  const ey = cy - 6 * s;
+  const sm = `M${cx - 6.4 * s} ${cy + 3.6 * s} Q${cx} ${cy + 9.6 * s} ${cx + 6.4 * s} ${cy + 3.6 * s}`;
+  return `<rect x="${cx - gap - ew / 2}" y="${ey}" width="${ew}" height="${eh}" rx="${ew / 2}" fill="${ink}"/>` +
+         `<rect x="${cx + gap - ew / 2}" y="${ey}" width="${ew}" height="${eh}" rx="${ew / 2}" fill="${ink}"/>` +
+         `<path d="${sm}" fill="none" stroke="${ink}" stroke-width="${2.8 * s}" stroke-linecap="round"/>`;
+}
+function star(cx, cy, n, ro, ri, rot) {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 ? ri : ro, a = rot + Math.PI * i / n - Math.PI / 2;
+    d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(2) + ' ' + (cy + r * Math.sin(a)).toFixed(2);
+  }
+  return d + 'Z';
+}
+const K = {
+  ball: () => `<circle cx="50" cy="50" r="47" fill="#2f6bff"/>` +
+               `<path d="M70 14 A40 40 0 0 1 86 32" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>` +
+               `<g transform="rotate(-12 42 45)"><circle cx="42" cy="45" r="22" fill="#fff"/>` + face(42, 45, 1, '#0b1a44') + `</g>`,
+  light: () => Array.from({length: 12}, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${(50 + 43 * Math.cos(a)).toFixed(2)}" cy="${(50 + 43 * Math.sin(a)).toFixed(2)}" r="4.6" fill="#ffc21a"/>`; }).join('') +
+                `<circle cx="50" cy="50" r="32" fill="#ffc21a"/>` + face(50, 50, 1.05, '#2a1c00'),
+  spark: () => `<path d="${star(50, 51, 6, 38, 25, 0.12)}" fill="#ffb81a" stroke="#ffb81a" stroke-width="13" stroke-linejoin="round"/>` +
+                face(50, 52, 1.1, '#2a1c00')
+};
+document.querySelectorAll('[data-k]').forEach(el => {
+  el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${K[el.dataset.k]()}</svg>`;
+});
+</script>
+</body>
+</html>

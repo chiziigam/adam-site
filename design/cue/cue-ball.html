@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cue, the cue ball</title>
+<style>
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; src: url(../../assets/fonts/instrument-sans.woff2) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f1012; color: #f2f1ee; font-family: 'Instrument Sans', system-ui, sans-serif; }
+.sheet { width: 1500px; padding: 56px 64px 64px; display: grid; grid-template-columns: 560px 1fr; gap: 20px; }
+.panel { background: #18191c; border-radius: 28px; padding: 36px; }
+.hero { display: flex; flex-direction: column; justify-content: space-between; }
+.hero .big { width: 400px; height: 400px; margin: 34px auto 30px; }
+h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.035em; }
+h3 { margin: 0 0 22px; font-size: 15px; font-weight: 500; color: #9a978f; }
+.note { margin: 0; font-size: 16px; line-height: 1.45; color: #9a978f; max-width: 44ch; }
+.right { display: grid; gap: 20px; }
+.states { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; text-align: center; font-size: 15px; }
+.states i { display: block; width: 118px; height: 118px; margin: 0 auto 14px; }
+.states span { display: block; color: #9a978f; font-size: 13px; margin-top: 2px; }
+.sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { border-radius: 18px; padding: 22px; display: flex; align-items: flex-end; gap: 22px; }
+.tile.dark { background: #0b0c0e; }
+.tile.light { background: #f4f2ee; color: #1d1c1a; }
+.tile i { display: block; flex: none; }
+.msg { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 15px; line-height: 20px; }
+.msg i { width: 22px; height: 22px; }
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="panel hero">
+    <h1>Cue</h1>
+    <div class="big" data-pose="hero"></div>
+    <p class="note">A ball in cue-chalk blue. Its face is the white spot, and the spot turns on the ball, so Cue looks where it is paying attention: round when it faces you, narrower as it turns away.</p>
+  </div>
+  <div class="right">
+    <div class="panel">
+      <h3>What it is doing</h3>
+      <div class="states">
+        <div><i data-pose="rest"></i>Resting<span>glances away</span></div>
+        <div><i data-pose="listen"></i>Listening<span>turns to you</span></div>
+        <div><i data-pose="work"></i>Working<span>looks at the job</span></div>
+        <div><i data-pose="needs"></i>Needs you<span>eyes wide</span></div>
+        <div><i data-pose="done"></i>Done<span>pleased</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Sizes, on dark and light</h3>
+      <div class="sizes">
+        <div class="tile dark">
+          <i style="width:16px;height:16px" data-pose="rest"></i><i style="width:24px;height:24px" data-pose="rest"></i><i style="width:32px;height:32px" data-pose="rest"></i><i style="width:56px;height:56px" data-pose="rest"></i>
+        </div>
+        <div class="tile light">
+          <i style="width:16px;height:16px" data-pose="rest"></i><i style="width:24px;height:24px" data-pose="rest"></i><i style="width:32px;height:32px" data-pose="rest"></i><i style="width:56px;height:56px" data-pose="rest"></i>
+        </div>
+      </div>
+      <div class="sizes" style="margin-top:10px">
+        <div class="tile dark" style="display:block"><div class="msg"><i data-pose="needs"></i><div>The shop is ready, £58.40. Shall I pay?</div></div></div>
+        <div class="tile light" style="display:block"><div class="msg"><i data-pose="done"></i><div>Paid. It arrives tomorrow, 8 to 10.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// The ball is a sphere seen head-on. The spot is a cap on it (angular radius A).
+// Turning the spot by angle g in direction t foreshortens it along t by cos(g):
+// the spot and the face inside it are drawn flat, then squashed with one affine transform.
+const BLUE = '#2a63e8', SPOT = '#fffdf7', INK = '#0b1a44', R = 46, A = 0.56;
+const POSES = {
+  hero:   { t: -128, g: 26, roll: 0,  eyes: 'open' },
+  rest:   { t: -140, g: 32, roll: -3, eyes: 'open' },
+  listen: { t: 0,    g: 0,  roll: 0,   eyes: 'open' },
+  work:   { t: 18,   g: 46, roll: 6,   eyes: 'look' },
+  needs:  { t: -90,  g: 10, roll: 0,   eyes: 'wide' },
+  done:   { t: -110, g: 14, roll: 0,  eyes: 'happy' }
+};
+let uid = 0;
+function eyes(kind) {
+  if (kind === 'happy') return `<path d="M-9.4 -2.6 q3.1 -4.6 6.2 0 M3.2 -2.6 q3.1 -4.6 6.2 0" fill="none" stroke="${INK}" stroke-width="2.7" stroke-linecap="round"/>`;
+  const w = kind === 'wide' ? 4.4 : 3.6, h = kind === 'wide' ? 8.6 : 7.6, dx = kind === 'look' ? 1.6 : 0;
+  return [-6.3, 6.3].map(x => `<rect x="${x - w / 2 + dx}" y="${-8.4}" width="${w}" height="${h}" rx="${w / 2}" fill="${INK}"/>`).join('');
+}
+function mouth(kind) {
+  if (kind === 'wide') return `<ellipse cx="0" cy="6.4" rx="3.2" ry="2.6" fill="${INK}"/>`;
+  if (kind === 'look') return `<path d="M-4.2 5.4 q4.2 3.2 8.4 0" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" transform="translate(1.6 0)"/>`;
+  return `<path d="M-6.6 3.6 Q0 10.4 6.6 3.6" fill="none" stroke="${INK}" stroke-width="2.7" stroke-linecap="round"/>`;
+}
+function ball(p) {
+  const id = 'c' + (uid++);
+  const g = p.g * Math.PI / 180, t = p.t;
+  const d = R * Math.sin(g) * Math.cos(A);          // how far the spot centre has moved
+  const cx = 50 + d * Math.cos(t * Math.PI / 180), cy = 50 + d * Math.sin(t * Math.PI / 180);
+  const r = R * Math.sin(A);                        // spot radius seen face-on
+  const squash = `rotate(${t}) scale(${Math.cos(g).toFixed(4)} 1) rotate(${-t})`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs><clipPath id="${id}"><circle cx="50" cy="50" r="${R}"/></clipPath></defs>
+    <circle cx="50" cy="50" r="${R}" fill="${BLUE}"/>
+    <g clip-path="url(#${id})"><g transform="translate(${cx.toFixed(2)} ${cy.toFixed(2)}) ${squash}">
+      <circle r="${r.toFixed(2)}" fill="${SPOT}"/>
+      <g transform="rotate(${p.roll}) scale(0.86)">${eyes(p.eyes)}${mouth(p.eyes)}</g>
+    </g></g>
+  </svg>`;
+}
+document.querySelectorAll('[data-pose]').forEach(el => { el.innerHTML = ball(POSES[el.dataset.pose]); });
+</script>
+</body>
+</html>
