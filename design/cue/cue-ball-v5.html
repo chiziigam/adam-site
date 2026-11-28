@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cue, the cue ball</title>
+<style>
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; src: url(../../assets/fonts/instrument-sans.woff2) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f1012; color: #f2f1ee; font-family: 'Instrument Sans', system-ui, sans-serif; }
+.sheet { width: 1500px; padding: 48px 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.panel { background: #18191c; border-radius: 28px; padding: 30px 32px 28px; }
+h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+p { margin: 6px 0 0; color: #9a978f; font-size: 15px; line-height: 1.4; }
+.big { width: 340px; height: 340px; margin: 22px auto 24px; }
+.states { display: flex; justify-content: space-between; }
+.states i { display: block; width: 92px; height: 92px; }
+.small { display: flex; gap: 10px; margin-top: 22px; }
+.tile { flex: 1; border-radius: 16px; padding: 16px 18px; display: flex; gap: 12px; align-items: center; font-size: 15px; }
+.tile.dark { background: #0b0c0e; }
+.tile.light { background: #f4f2ee; color: #1d1c1a; }
+.tile i { display: block; width: 24px; height: 24px; flex: none; }
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="panel" data-mark="chalk">
+    <h2>A. Chalk kiss</h2><p>A white cue ball with a smudge of blue cue chalk where the cue last hit it.</p>
+    <div class="big" data-pose="hero"></div>
+    <div class="states"><i data-pose="rest"></i><i data-pose="listen"></i><i data-pose="work"></i><i data-pose="needs"></i><i data-pose="done"></i></div>
+    <div class="small"><div class="tile dark"><i data-pose="needs"></i>Shall I pay?</div><div class="tile light"><i data-pose="done"></i>Paid.</div></div>
+  </div>
+  <div class="panel" data-mark="logo">
+    <h2>B. Branded dot</h2><p>Pro cue balls carry a small maker's mark. Cue's is the Cue logo, in chalk blue.</p>
+    <div class="big" data-pose="hero"></div>
+    <div class="states"><i data-pose="rest"></i><i data-pose="listen"></i><i data-pose="work"></i><i data-pose="needs"></i><i data-pose="done"></i></div>
+    <div class="small"><div class="tile dark"><i data-pose="needs"></i>Shall I pay?</div><div class="tile light"><i data-pose="done"></i>Paid.</div></div>
+  </div>
+</div>
+<script>
+// A white ball seen head-on. Everything printed on it (eyes, chalk, logo) sits on the sphere:
+// a feature at angle g from the front, in direction t, moves R*sin(g) out and is squashed by cos(g).
+const R = 46, BLUE = '#2a5fe6', INK = '#0d0e11';
+const CUE = 'M48.25 8V48.25H8C8 28.125 28.125 8 48.25 8ZM8 51.75H48.25V92C28.125 92 8 71.875 8 51.75ZM51.75 8H92V32H51.75ZM51.75 68H92V92H51.75Z';
+const POSES = {
+  hero:   { t: -150, g: 20, tilt: 14,  eyes: 'open', mt: 38, mg: 40 },
+  rest:   { t: -150, g: 30, tilt: 18,  eyes: 'open', mt: 30, mg: 32 },
+  listen: { t: -90,  g: 2,  tilt: 0,   eyes: 'open', mt: 45, mg: 46 },
+  work:   { t: 10,   g: 42, tilt: -16, eyes: 'open', mt: 150, mg: 30 },
+  needs:  { t: -90,  g: 4,  tilt: 0,   eyes: 'wide', mt: 45, mg: 46 },
+  done:   { t: -100, g: 12, tilt: 6,   eyes: 'happy', mt: 50, mg: 42 }
+};
+function onSphere(t, g, inner) {
+  const tr = t * Math.PI / 180, gr = g * Math.PI / 180, d = R * Math.sin(gr);
+  const x = 50 + d * Math.cos(tr), y = 50 + d * Math.sin(tr), k = Math.cos(gr).toFixed(4);
+  return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${t}) scale(${k} 1) rotate(${-t})">${inner}</g>`;
+}
+// Grok Bot-style eyes: two solid black ovals, leaning together. No whites.
+function eyes(p) {
+  const w = p.eyes === 'wide' ? 1.12 : 1;
+  return [-1, 1].map(s => {
+    const x = s * 9.5;
+    if (p.eyes === 'happy') return `<path d="M${x - 4.6} 1.5 Q${x} -6.5 ${x + 4.6} 1.5" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" transform="rotate(${p.tilt} ${x} 0)"/>`;
+    return `<ellipse cx="${x}" cy="0" rx="${(4.1 * w).toFixed(2)}" ry="${(8.4 * w).toFixed(2)}" fill="${INK}" transform="rotate(${p.tilt} ${x} 0)"/>`;
+  }).join('');
+}
+let uid = 0;
+function ball(mark, p) {
+  const id = 'u' + (uid++);
+  // the print rotates with the face: put it down and to the right of the eyes
+  const mt = p.mt, mg = p.mg;
+  const print = mark === 'chalk'
+    ? onSphere(mt, mg, `<g filter="url(#f${id})" opacity=".9"><ellipse rx="7.5" ry="5.2" fill="${BLUE}"/><ellipse cx="3.6" cy="1.8" rx="4" ry="3" fill="${BLUE}" opacity=".7"/></g>`)
+    : onSphere(mt, mg, `<g transform="scale(0.13) translate(-50 -50)"><path d="${CUE}" fill="${BLUE}"/></g>`);
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+      <clipPath id="k${id}"><circle cx="50" cy="50" r="${R}"/></clipPath>
+      <radialGradient id="b${id}" cx="64%" cy="28%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f3f1ec"/><stop offset=".82" stop-color="#d6d2c9"/><stop offset="1" stop-color="#aaa59a"/></radialGradient>
+      <radialGradient id="h${id}"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <filter id="f${id}" x="-50%" y="-50%" width="200%" height="200%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/><feGaussianBlur stdDeviation=".45"/></filter>
+    </defs>
+    <circle cx="50" cy="50" r="${R}" fill="url(#b${id})"/>
+    <g clip-path="url(#k${id})">${print}${onSphere(p.t, p.g, eyes(p))}
+      <ellipse cx="68" cy="22" rx="9" ry="5" transform="rotate(36 68 22)" fill="url(#h${id})"/></g>
+    <circle cx="50" cy="50" r="${R - 0.3}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".7"/></svg>`;
+}
+document.querySelectorAll('[data-mark]').forEach(panel => {
+  panel.querySelectorAll('[data-pose]').forEach(el => { el.innerHTML = ball(panel.dataset.mark, POSES[el.dataset.pose]); });
+});
+</script>
+</body>
+</html>
