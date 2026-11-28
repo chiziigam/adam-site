@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cue ball, no face</title>
+<style>
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; src: url(../../assets/fonts/instrument-sans.woff2) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f1012; color: #f2f1ee; font-family: 'Instrument Sans', system-ui, sans-serif; }
+.sheet { width: 1500px; padding: 48px 56px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.panel { background: #18191c; border-radius: 28px; padding: 30px 28px 28px; } p { margin: 6px 0 0; color: #9a978f; font-size: 15px; line-height: 1.4; }
+h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+.big { width: 280px; height: 280px; margin: 26px auto 26px; }
+.states { display: flex; justify-content: space-between; }
+.states i { display: block; width: 64px; height: 64px; }
+.small { display: flex; gap: 10px; margin-top: 22px; }
+.tile { flex: 1; border-radius: 16px; padding: 16px 18px; display: flex; gap: 12px; align-items: center; font-size: 15px; }
+.tile.dark { background: #0b0c0e; }
+.tile.light { background: #f4f2ee; color: #1d1c1a; }
+.tile i { display: block; width: 24px; height: 24px; flex: none; }
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="panel" data-style="gloss" data-mark="blank">
+    <h2>1. Plain spot</h2><p>No face. Where the spot points is where Cue is looking.</p>
+    <div class="big" data-pose="hero"></div>
+    <div class="states"><i data-pose="rest"></i><i data-pose="listen"></i><i data-pose="work"></i><i data-pose="needs"></i><i data-pose="done"></i></div>
+    <div class="small"><div class="tile dark"><i data-pose="needs"></i>Shall I pay?</div><div class="tile light"><i data-pose="done"></i>Paid.</div></div>
+  </div>
+  <div class="panel" data-style="gloss" data-mark="dot">
+    <h2>2. One pupil</h2><p>The ball is an eye. A single dot in the spot.</p>
+    <div class="big" data-pose="hero"></div>
+    <div class="states"><i data-pose="rest"></i><i data-pose="listen"></i><i data-pose="work"></i><i data-pose="needs"></i><i data-pose="done"></i></div>
+    <div class="small"><div class="tile dark"><i data-pose="needs"></i>Shall I pay?</div><div class="tile light"><i data-pose="done"></i>Paid.</div></div>
+  </div>
+  <div class="panel" data-style="gloss" data-mark="mark">
+    <h2>3. Cue mark</h2><p>The Cue logo sits where a pool ball has its number.</p>
+    <div class="big" data-pose="hero"></div>
+    <div class="states"><i data-pose="rest"></i><i data-pose="listen"></i><i data-pose="work"></i><i data-pose="needs"></i><i data-pose="done"></i></div>
+    <div class="small"><div class="tile dark"><i data-pose="needs"></i>Shall I pay?</div><div class="tile light"><i data-pose="done"></i>Paid.</div></div>
+  </div>
+</div>
+<script>
+// Sphere seen head-on, radius R. The spot is a cap of angular radius A whose centre is
+// turned by g in direction t: it moves R*sin(g)*cos(A) and is foreshortened by cos(g).
+const R = 46, A = 0.44;
+const POSES = {
+  hero:   { t: -132, g: 30, eyes: 'open' },
+  rest:   { t: -145, g: 36, eyes: 'open' },
+  listen: { t: -90,  g: 4,  eyes: 'open' },
+  work:   { t: 14,   g: 50, eyes: 'open' },
+  needs:  { t: -90,  g: 8,  eyes: 'wide' },
+  done:   { t: -120, g: 18, eyes: 'happy' }
+};
+const C = {
+  flat:  { ball: '#1d4be6', spot: '#fbf7ee', ink: '#1d4be6' },
+  gloss: { ball: '#1d4be6', spot: '#fbf7ee', ink: '#14307f' }
+};
+let uid = 0;
+// Face drawn on a spot of radius r (about 20). Small, wide-set, like a glance not an emoji.
+function face(kind, ink) {
+  if (kind === 'happy') return `<path d="M-7.6 -1.2 q2.2 -3.2 4.4 0 M3.2 -1.2 q2.2 -3.2 4.4 0" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M-4.6 4.4 Q0 8.4 4.6 4.4" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`;
+  const rx = kind === 'wide' ? 2.5 : 2.1, ry = kind === 'wide' ? 3.6 : 3.1;
+  const e = `<ellipse cx="-5.4" cy="-2" rx="${rx}" ry="${ry}" fill="${ink}"/><ellipse cx="5.4" cy="-2" rx="${rx}" ry="${ry}" fill="${ink}"/>`;
+  const m = kind === 'wide' ? `<ellipse cx="0" cy="5.6" rx="1.9" ry="1.7" fill="${ink}"/>`
+                            : `<path d="M-4.6 4.2 Q0 8 4.6 4.2" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`;
+  return e + m;
+}
+let CUR = 'blank';
+const CUE = 'M48.25 8V48.25H8C8 28.125 28.125 8 48.25 8ZM8 51.75H48.25V92C28.125 92 8 71.875 8 51.75ZM51.75 8H92V32H51.75ZM51.75 68H92V92H51.75Z';
+function MARK(p) {
+  if (CUR === 'dot') { const s = p.eyes === 'wide' ? 7.2 : p.eyes === 'happy' ? 5.2 : 6.2; return p.eyes === 'happy' ? `<path d="M-6 1.5 q6 -6.5 12 0" fill="none" stroke="#14307f" stroke-width="3.2" stroke-linecap="round"/>` : `<circle r="${s}" fill="#14307f"/>`; }
+  if (CUR === 'mark') return `<g transform="scale(0.2) translate(-50 -50)"><path d="${CUE}" fill="#14307f"/></g>`;
+  return '';
+}
+function ball(style, p) {
+  const id = 'u' + (uid++), c = C[style];
+  const g = p.g * Math.PI / 180, tr = p.t * Math.PI / 180;
+  const d = R * Math.sin(g) * Math.cos(A), cx = 50 + d * Math.cos(tr), cy = 50 + d * Math.sin(tr);
+  const r = R * Math.sin(A), k = Math.cos(g).toFixed(4);
+  const squash = `rotate(${p.t}) scale(${k} 1) rotate(${-p.t})`;
+  const spot = `<g transform="translate(${cx.toFixed(2)} ${cy.toFixed(2)}) ${squash}"><circle r="${r.toFixed(2)}" fill="${style === 'gloss' ? `url(#s${id})` : c.spot}"/>${MARK(p)}</g>`;
+  if (style === 'flat') {
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="k${id}"><circle cx="50" cy="50" r="${R}"/></clipPath></defs>
+      <circle cx="50" cy="50" r="${R}" fill="${c.ball}"/><g clip-path="url(#k${id})">${spot}</g></svg>`;
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+      <clipPath id="k${id}"><circle cx="50" cy="50" r="${R}"/></clipPath>
+      <radialGradient id="b${id}" cx="64%" cy="28%" r="78%"><stop offset="0" stop-color="#5b86ff"/><stop offset=".45" stop-color="#2352ea"/><stop offset=".85" stop-color="#14329a"/><stop offset="1" stop-color="#0f2678"/></radialGradient>
+      <radialGradient id="s${id}" cx="72%" cy="22%" r="90%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f6f1e6"/><stop offset="1" stop-color="#d9d2c4"/></radialGradient>
+      <radialGradient id="h${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="r${id}" cx="50%" cy="50%" r="50%"><stop offset=".86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
+    </defs>
+    <circle cx="50" cy="50" r="${R}" fill="url(#b${id})"/>
+    <g clip-path="url(#k${id})">${spot}<circle cx="50" cy="50" r="${R}" fill="url(#r${id})"/>
+      <ellipse cx="69" cy="21" rx="8" ry="4.4" transform="rotate(36 69 21)" fill="url(#h${id})"/></g></svg>`;
+}
+document.querySelectorAll('[data-style]').forEach(panel => {
+  CUR = panel.dataset.mark;
+  panel.querySelectorAll('[data-pose]').forEach(el => { el.innerHTML = ball(panel.dataset.style, POSES[el.dataset.pose]); });
+});
+</script>
+</body>
+</html>
