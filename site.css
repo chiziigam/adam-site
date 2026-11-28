@@ -1317,8 +1317,17 @@ h2.what-l { font-size: clamp(30px, 4.2vw, 56px); }
 @media (max-width: 720px) { .day-card .dc-msg { font-size: 14px; line-height: 20px; } .day-card .dc-done { font-size: 13px; line-height: 18px; } .day-stage > .day-card { width: min(250px, calc(100vw - 80px)); } .day-note { font-size: 14px; } }
 
 
+@media (min-width: 721px) { .day-strip .day-img { -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, #000 72%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, #000 72%, transparent); mask-composite: intersect; } }
 
-
+/* a day with Adam on wide screens: the house fills the stage, the words sit in the sky beside the roof */
+@media (min-width: 1100px) {
+  .day-foot { top: 0; display: block; padding: 0; background: none; }
+  .day-narr { position: absolute; left: var(--pad); top: 150px; max-width: 290px; font-size: 19px; line-height: 1.45; }
+  .day-ticks { position: absolute; left: var(--pad); right: var(--pad); bottom: 44px; }
+  .day-note { position: absolute; left: var(--pad); bottom: 16px; }
+  .day-stage > .day-card { left: auto; right: var(--pad); top: 150px; bottom: auto; }
+  .day-strip .day-img { -webkit-mask-image: none; mask-image: none; }
+}
 
 /* what Adam hears: one typographic row per sound and what Adam does about it */
 .hearsec { padding: clamp(56px, 8vw, 112px) 0 clamp(48px, 7vw, 96px); }
@@ -1349,45 +1358,3 @@ h2.what-l { font-size: clamp(30px, 4.2vw, 56px); }
 .hs-room { margin: clamp(24px, 3vw, 36px) 0 0; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.45; color: var(--ink); max-width: 52ch; }
 .hs-also { margin: clamp(40px, 5vw, 72px) 0 0; max-width: 62ch; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.6; color: #4f4b44; text-wrap: pretty; }
 .hs-also span { display: block; margin-bottom: 6px; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.2; letter-spacing: -0.025em; font-weight: 500; color: var(--ink); }
-
-/* the edge fade on the day scenes as gradients: a huge blurred inset shadow drew in tiles and left seams on phones */
-.day-stage::after { box-shadow: none; transition: none; background: linear-gradient(to right, var(--dbg), transparent 14%, transparent 86%, var(--dbg)), linear-gradient(to bottom, var(--dbg), transparent 12%, transparent 80%, var(--dbg)); opacity: 0.85; }
-
-/* phones: the speaker first, above the headline, with the tap hint below it rather than over it */
-@media (max-width: 999px) {
-  #make > .wrap > .product-wrap { order: -1; margin: 0 0 8px; }
-  #make.card-sec { padding-top: 8px; }
-  #make .product-hero:not(.open) .hero-view { aspect-ratio: 1600 / 760; }
-  #make .hero-assembled { object-fit: cover; object-position: 50% 62%; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
-  #make .product-hero:not(.open) .hero-bar { height: 44px; margin-bottom: 0; }
-  #make .taphint { top: auto; bottom: -2%; left: 50%; }
-  #make .peek-ring { top: 50%; }
-  #colourPicker { margin-top: -4px; }
-}
-/* the tap hint sits under the speaker, never over it */
-#make .taphint { top: auto; bottom: 2%; left: 50%; }
-
-/* hero: the product with one control row under it (colours, Look inside); no floating hint pill */
-#make .product-hero:not(.open) { display: flex; flex-direction: column; }
-#make .product-hero:not(.open) .hero-view { order: 1; width: 100%; }
-#make .product-hero:not(.open) .hero-view > * { max-width: 100%; }
-#make .product-hero:not(.open) .hero-bar { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; margin: 4px 0 0; padding: 0 2px; }
-#make .taphint { display: none; }
-.look-in { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px 8px 16px; border: 1px solid var(--line); border-radius: 9999px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; cursor: pointer; transition: border-color 200ms var(--ease), background-color 200ms var(--ease); }
-.look-in svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.look-in:hover { border-color: var(--ink); background: var(--card); }
-.look-in:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.product-hero.open .look-in { display: none; }
-@media (min-width: 1000px) {
-  #make.card-sec { padding-top: 56px; padding-bottom: 48px; }
-  #make > .wrap { min-height: 0; align-items: center; }
-  #make .product-hero:not(.open) .hero-bar { padding: 0 6%; }
-}
-#make .product-hero:not(.open) .hero-bar .colours { margin: 0; }
-@media (max-width: 999px) {
-  #make .hero-assembled { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent), linear-gradient(to bottom, #000 78%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent), linear-gradient(to bottom, #000 78%, transparent); mask-composite: intersect; }
-  #make > .wrap > .product-wrap { margin-bottom: 20px; }
-}
-#make .product-hero:not(.open) .hero-bar .seg { display: none; }
-/* desktop: Adam's message sits top right, under the time, clear of the people */
-@media (min-width: 900px) { .day-stage > .day-card { left: auto; right: var(--pad); top: 150px; bottom: auto; } }

@@ -126,7 +126,7 @@
   if (!box) return;
   var L = [
     ['new parents.', '#d4501f', ['baby', 'milk', 'bed-double', 'heart']],
-    ['the elderly.', '#b83a66', ['phone', 'hand-heart', 'coffee', 'heart-pulse']],
+    ['grandparents.', '#b83a66', ['phone', 'hand-heart', 'coffee', 'heart-pulse']],
     ['busy families.', '#c98a00', ['calendar', 'shopping-basket', 'utensils', 'house']],
     ['flatmates.', '#3f6fd8', ['key-round', 'sofa', 'music-2', 'users']],
     ['pet owners.', '#a0522d', ['paw-print', 'dog', 'cat', 'bone']],
@@ -170,10 +170,4 @@
   function off() { ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { window.removeEventListener(e, skip); }); }
   ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (e) { window.addEventListener(e, skip, { passive: true }); });
   op.addEventListener('animationend', function (e) { if (e.target === op) { done(); off(); root.classList.add('opdone'); } });
-})();
-
-(function () {
-  // "Look inside" under the product opens the same inside view as tapping the speaker
-  var b = document.getElementById('lookIn'), open = document.getElementById('explodeBtn');
-  if (b && open) b.addEventListener('click', function () { open.click(); });
 })();

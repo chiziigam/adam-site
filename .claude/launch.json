@@ -1,0 +1,35 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "adam-site",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8123"
+      ],
+      "port": 8123
+    },
+    {
+      "name": "references",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8124",
+        "--directory",
+        "/Users/chizigamonyewuchi/Documents/adam-references"
+      ],
+      "port": 8124
+    },
+    {
+      "name": "slab",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "design/slab/server.py"
+      ],
+      "port": 8125
+    }
+  ]
+}
