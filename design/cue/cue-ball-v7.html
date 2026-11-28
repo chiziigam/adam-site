@@ -60,9 +60,9 @@ function onSphere(t, g, inner) {
 function eyes(p) {
   const w = p.eyes === 'wide' ? 1.12 : 1;
   return [-1, 1].map(s => {
-    const x = s * 9.5;
-    if (p.eyes === 'happy') return `<path d="M${x - 4.6} 1.5 Q${x} -6.5 ${x + 4.6} 1.5" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" transform="rotate(${p.tilt} ${x} 0)"/>`;
-    return `<ellipse cx="${x}" cy="0" rx="${(4.1 * w).toFixed(2)}" ry="${(8.4 * w).toFixed(2)}" fill="${INK}" transform="rotate(${p.tilt} ${x} 0)"/>`;
+    const x = s * 12;
+    if (p.eyes === 'happy') return `<path d="M${x - 6} 2 Q${x} -8.5 ${x + 6} 2" fill="none" stroke="${INK}" stroke-width="4.4" stroke-linecap="round" transform="rotate(${p.tilt} ${x} 0)"/>`;
+    return `<ellipse cx="${x}" cy="0" rx="${(5.6 * w).toFixed(2)}" ry="${(11.4 * w).toFixed(2)}" fill="${INK}" transform="rotate(${p.tilt} ${x} 0)"/>`;
   }).join('');
 }
 let uid = 0;
