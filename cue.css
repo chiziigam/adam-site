@@ -1,0 +1,67 @@
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; src: url(assets/fonts/instrument-sans.woff2) format('woff2'); }
+
+:root {
+  --bg: #e6dfda; --ink: #1d1c1a; --mut: #5f5952; --line: rgba(29, 28, 26, 0.14);
+  --acc: #c2795f;
+  --pad: clamp(20px, 4vw, 56px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* nav */
+.nav { position: absolute; z-index: 10; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 20px var(--pad); }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand svg { width: 26px; height: 26px; }
+.brand b { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+.brand span { display: none; font-size: 14px; color: var(--mut); letter-spacing: -0.005em; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--line); }
+.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--ink); color: #f4f0ec; font-size: 15px; font-weight: 500; text-decoration: none; transition: background-color 250ms var(--ease); }
+.pill:hover { background: #3a3733; }
+
+/* hero */
+.hero { position: relative; overflow: hidden; }
+.hero-img { width: 100%; height: 100%; object-fit: cover; }
+.hero-copy { position: relative; }
+.eyebrow { margin: 0 0 18px; font-size: 15px; font-weight: 500; color: var(--mut); letter-spacing: -0.005em; }
+.hero h1 { margin: 0; font-weight: 500; font-size: clamp(38px, 4.3vw, 66px); line-height: 1.02; letter-spacing: -0.045em; text-wrap: balance; }
+.lede { margin: 22px 0 0; max-width: 34ch; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; color: var(--mut); letter-spacing: -0.01em; text-wrap: pretty; }
+.lede b { color: var(--ink); font-weight: 500; }
+.buy { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 30px; }
+.price { margin: 0; font-size: 15px; color: var(--mut); }
+.price b { color: var(--ink); font-weight: 600; }
+.price s { margin-left: 6px; }
+.price i { font-style: normal; display: block; }
+
+/* desktop: one photograph, speaker left, words in the empty floor on the right */
+@media (min-width: 900px) {
+  .hero { height: 100svh; min-height: 680px; max-height: 1100px; }
+  .hero picture, .hero-img { position: absolute; inset: 0; }
+  .hero-img { object-position: 50% 62%; }
+  .hero-copy { position: absolute; z-index: 2; left: 60%; right: var(--pad); top: 50%; transform: translateY(-38%); max-width: 560px; }
+}
+
+/* phone: words first, then the photograph cropped to the speaker and plug */
+@media (max-width: 899px) {
+  .hero { display: flex; flex-direction: column; padding-top: 96px; background: linear-gradient(#e6dfda, #dcd3cd); }
+  .hero-copy { order: -1; }
+  .hero-copy { padding: 0 var(--pad) 28px; }
+  .hero picture { display: block; aspect-ratio: 4 / 5; -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); }
+  .hero-img { object-position: 30% 70%; }
+  .pill { min-height: 40px; padding: 0 16px; font-size: 14px; }
+}
+
+/* arrival */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-img { animation: settle 1600ms var(--ease) both; }
+  .hero-copy > * { animation: rise 900ms var(--ease) both; }
+  .hero-copy > :nth-child(2) { animation-delay: 80ms; }
+  .hero-copy > :nth-child(3) { animation-delay: 160ms; }
+  .hero-copy > :nth-child(4) { animation-delay: 240ms; }
+}
+@keyframes settle { from { transform: scale(1.04); } to { transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
