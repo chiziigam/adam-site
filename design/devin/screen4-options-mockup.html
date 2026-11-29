@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Screen 4 options</title>
+<style>
+@font-face{font-family:IS;src:url(assets/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700}
+:root{--bg:#e6dfda;--ink:#1d1c1a}
+*{box-sizing:border-box}body{margin:0;background:#f6f3f0;color:var(--ink);font-family:IS,system-ui,sans-serif;padding:40px 4vw 80px}
+h1{font-size:15px;font-weight:600;margin:0 0 4px}p.s{margin:0 0 36px;color:#6b6761;font-size:14px}
+.opt{max-width:1100px;margin:0 auto 56px}.opt h2{font-size:15px;font-weight:600;margin:0 0 2px}.opt p{margin:0 0 12px;color:#6b6761;font-size:14px}
+.f{position:relative;container-type:inline-size;width:100%;aspect-ratio:1000/620;background:var(--bg);border-radius:18px;overflow:hidden}
+.f>*{position:absolute}
+.hl{font-weight:500;letter-spacing:-.04em;line-height:1.08;font-size:4cqw;margin:0;text-wrap:balance}
+.lg{position:absolute;border-radius:23%;background:#fff;object-fit:cover;box-shadow:0 1px 2px rgba(32,30,27,.1),0 8px 22px rgba(32,30,27,.16);transform:translate(-50%,-50%)}
+.mark{transform:translate(-50%,-50%)}
+/* A lanes */
+.lane{left:0;right:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.trk{display:flex;gap:2.2cqw;width:max-content;padding:1.2cqw 0;animation:mv 40s linear infinite}
+.trk img{width:7cqw;height:7cqw;border-radius:23%;background:#fff;box-shadow:0 1px 2px rgba(32,30,27,.1),0 8px 22px rgba(32,30,27,.16);flex:none}
+@keyframes mv{to{transform:translateX(-50%)}}
+.disc{left:50%;top:76%;width:17cqw;height:17cqw;border-radius:50%;transform:translate(-50%,-50%);background:var(--bg);box-shadow:0 0 0 2.2cqw var(--bg),0 0 5cqw 3cqw var(--bg)}
+/* D bento */
+.tile{border-radius:2cqw;background:#f4f0ec;display:flex;align-items:center;justify-content:center;gap:2cqw}
+.tile img.l{width:7.4cqw;height:7.4cqw;border-radius:23%;background:#fff;box-shadow:0 6px 16px rgba(32,30,27,.14)}
+@media (prefers-reduced-motion:reduce){.trk{animation:none}}
+</style></head><body>
+<h1>Screen 4, lanes and constellation with real imagery</h1><p class="s">Speaker cut-out and a placeholder character, in the two layouts you liked.</p>
+<div id="root"></div>
+<script>
+var APPS=['gmail','gcal','spotify','whatsapp','health','whoop'],AST=['chatgpt','gemini','duet','grokbot','muse','poke'],DEV=['hue','sonos','ring','googlehome','alexa','applehome','dyson'],ALL=APPS.concat(AST,DEV);
+var HL='Cue plays well with your apps, assistants and the smart devices you like.';
+var root=document.getElementById('root');
+function opt(t,d,build){var o=document.createElement('div');o.className='opt';o.innerHTML='<h2>'+t+'</h2><p>'+d+'</p><div class="f"></div>';root.appendChild(o);build(o.querySelector('.f'));}
+function H(f,css){var h=document.createElement('h3');h.className='hl';h.textContent=HL;h.style.cssText=css;f.appendChild(h);return h}
+function IMG(f,id,x,y,s,extra){var i=document.createElement('img');i.className='lg';i.src='works/'+id+'.webp';i.alt='';i.style.cssText='left:'+x+'cqw;top:'+y+'cqw;width:'+s+'cqw;height:'+s+'cqw;'+(extra||'');f.appendChild(i);return i}
+function MARK(f,x,y,s){var i=document.createElement('img');i.className='mark';i.src='cue/cue-mark.svg';i.alt='Cue';i.style.cssText='left:'+x+'cqw;top:'+y+'cqw;width:'+s+'cqw;position:absolute;z-index:5';f.appendChild(i)}
+function HUB(f,x,y,s,kind){
+ if(kind==='speaker'){var sh=document.createElement('div');sh.style.cssText='left:'+x+'cqw;top:'+(y+s*0.36)+'cqw;width:'+(s*1.25)+'cqw;height:'+(s*0.16)+'cqw;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(32,30,27,.28),transparent);position:absolute;z-index:4';f.appendChild(sh)}
+ var i=document.createElement('img');i.src=kind==='speaker'?'cue/speaker-cutout.png':'assets/placeholder-area/placeholder-Sunny.png';i.alt=kind==='speaker'?'Cue speaker':'Cue character';
+ var w=kind==='speaker'?s*1.45:s;i.style.cssText='position:absolute;z-index:5;left:'+x+'cqw;top:'+y+'cqw;width:'+w+'cqw;transform:translate(-50%,-50%);'+(kind==='speaker'?'':'image-rendering:pixelated');f.appendChild(i)}
+function lanes(kind){return function(f){
+ f.style.aspectRatio='1000/760';
+ H(f,'left:6cqw;top:6cqw;right:30cqw;text-align:left;font-size:5.6cqw;line-height:1.05');
+ [[APPS,38,52,-6],[AST,49.5,64,-20],[DEV,61,76,-11]].forEach(function(r){
+  var l=document.createElement('div');l.className='lane';var m='linear-gradient(90deg,transparent 0,#000 16%,#000 68%,transparent)';l.style.cssText='left:42cqw;right:0;top:'+r[1]+'cqw;-webkit-mask-image:'+m+';mask-image:'+m;
+  var t=document.createElement('div');t.className='trk';t.style.cssText='animation-duration:'+r[2]+'s;animation-direction:reverse;animation-delay:'+r[3]+'s;gap:2.6cqw';
+  var set=r[0].concat(r[0],r[0]).map(function(id){return '<img src="works/'+id+'.webp" alt="" style="width:8cqw;height:8cqw">'}).join('');t.innerHTML=set+set;l.appendChild(t);f.appendChild(l)});
+ if(kind==='speaker'){var sh=document.createElement('div');sh.style.cssText='left:23cqw;top:68.5cqw;width:34cqw;height:4cqw;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(32,30,27,.3),transparent);z-index:4';f.appendChild(sh);
+  var i=document.createElement('img');i.src='cue/speaker-cutout.png';i.alt='Cue speaker';i.style.cssText='z-index:5;left:23cqw;top:55cqw;width:34cqw;transform:translate(-50%,-50%)';f.appendChild(i)}
+ else{var i=document.createElement('img');i.src='assets/placeholder-area/placeholder-Sunny.png';i.alt='Cue character';i.style.cssText='z-index:5;left:23cqw;top:55cqw;width:36cqw;transform:translate(-50%,-50%);image-rendering:pixelated';f.appendChild(i)}
+}}
+function constel(kind){return function(f){
+ var s=7,rnd=function(){s=(s*9301+49297)%233280;return s/233280},pts=[];
+ ALL.forEach(function(id){var tries=0,x,y,r;do{x=3+rnd()*94;y=3+rnd()*56;r=3.4+rnd()*5.6;tries++}while(tries<600&&((x>17&&x<83&&y>2&&y<45)||pts.some(function(p){return Math.hypot(p[0]-x,p[1]-y)<(p[2]+r)*0.75+1.5})));if(tries>=600)return;pts.push([x,y,r]);
+  var z=(r-3.4)/5.6;IMG(f,id,x,y,r,'filter:blur('+((1-z)*1.8).toFixed(1)+'px);opacity:'+(0.55+0.45*z).toFixed(2))});
+ HUB(f,50,14,kind==='speaker'?9:20,kind);H(f,'left:20cqw;right:20cqw;top:27cqw;text-align:center;font-size:4.4cqw');
+}}
+opt('A1. Lanes, with the speaker','The speaker stands alone on the left. Apps, assistants and devices fade in beside it and stream away.',lanes('speaker'));
+opt('A2. Lanes, with a character','Same layout with a Cue character (Area Tech placeholder).',lanes('char'));
+opt('E1. Constellation, with the speaker','Logos scattered wide, the speaker above the sentence.',constel('speaker'));
+opt('E2. Constellation, with a character','Same, with a Cue character above the sentence (Area Tech placeholder).',constel('char'));
+</script></body></html>
