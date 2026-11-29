@@ -1,160 +1,192 @@
-/* Interactive Cue speaker (placeholder 3D model). Drag to turn it; a long swipe changes colourway. */
 (function () {
   var host = document.getElementById('s2-3d');
-  if (!host || !window.THREE) return;
-  var THREE = window.THREE;
-  var canvas = document.createElement('canvas');
-  var renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); } catch (e) { return; }
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  host.insertBefore(canvas, host.firstChild);
-
-  var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(24, 1, 10, 5000);
-  scene.add(new THREE.HemisphereLight(0xfff6ea, 0xb5a794, 0.7));
-  var key = new THREE.DirectionalLight(0xffffff, 0.8); key.position.set(-300, 520, 620); scene.add(key);
-  var rim = new THREE.DirectionalLight(0xffe9d2, 0.4); rim.position.set(420, 180, -320); scene.add(rim);
-
-  function col(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
-  /* textures drawn in code */
-  function tex(w, h, draw) {
-    var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
-  }
-  function rnd(s) { var x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
-  var fabricTex = tex(256, 256, function (g, w, h) {
-    g.fillStyle = '#f1f1f1'; g.fillRect(0, 0, w, h);
-    for (var i = 0; i < 70; i++) { g.fillStyle = 'rgba(120,110,95,' + (0.012 + rnd(i) * 0.02) + ')'; g.beginPath(); g.arc(rnd(i + 9) * w, rnd(i + 31) * h, 20 + rnd(i + 5) * 50, 0, 7); g.fill(); }
-    for (var y = 0; y < h; y += 3) { g.fillStyle = 'rgba(0,0,0,' + (0.04 + rnd(y) * 0.05) + ')'; g.fillRect(0, y, w, 1); }
-    for (var x = 0; x < w; x += 3) { g.fillStyle = 'rgba(255,255,255,' + (0.05 + rnd(x + 7) * 0.06) + ')'; g.fillRect(x, 0, 1, h); }
-  });
-  fabricTex.repeat.set(1 / 110, 1 / 110);
-  var woodTex = tex(512, 256, function (g, w, h) {
-    g.fillStyle = '#efefef'; g.fillRect(0, 0, w, h);
-    for (var i = 0; i < 160; i++) { var y = rnd(i) * h, l = 120 + rnd(i + 3) * 380, x = rnd(i + 8) * w; g.strokeStyle = 'rgba(80,45,15,' + (0.04 + rnd(i + 2) * 0.16) + ')'; g.lineWidth = 0.6 + rnd(i + 4) * 1.6; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * 0.3, y + (rnd(i + 6) - 0.5) * 6, x + l * 0.7, y + (rnd(i + 7) - 0.5) * 6, x + l, y); g.stroke(); }
-  });
-  woodTex.repeat.set(1 / 300, 1 / 100);
-
+  if (!host || !window.HTMLCanvasElement) return;
+  var N = 72;
   var WAYS = [
-    { name: 'Sand', fabric: 0xcdbf9f, oak: 0xc68c52 },
-    { name: 'Chalk', fabric: 0xece8df, oak: 0xcf9d68 },
-    { name: 'Charcoal', fabric: 0x3e3d3b, oak: 0xb97c46 }
+    { key: 'sand', name: 'Sand', swatch: '#cdbf9f' },
+    { key: 'chalk', name: 'Chalk', swatch: '#ece8df' },
+    { key: 'charcoal', name: 'Charcoal', swatch: '#3e3d3b' }
   ];
-  var mFabric = new THREE.MeshStandardMaterial({ map: fabricTex, color: col(WAYS[0].fabric), roughness: 1, metalness: 0 });
-  var mOak = new THREE.MeshStandardMaterial({ map: woodTex, color: col(WAYS[0].oak), roughness: 0.55, metalness: 0 });
-  var mDark = new THREE.MeshStandardMaterial({ color: col(0x2c2a28), roughness: 0.8 });
-  var mDish = new THREE.MeshStandardMaterial({ color: col(0x8a5a2e), roughness: 0.7 });
-  var mGlow = new THREE.MeshBasicMaterial({ color: 0xfff3e2 });
+  var SP_ASPECT = 1600 / 1100, PLUG_SCALE = 0.3;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dots = host.querySelector('.dots');
+  var canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  host.insertBefore(canvas, dots);
+  var ctx = canvas.getContext('2d');
+  var vw = window.innerWidth;
+  var size = vw * (vw < 900 ? 0.45 : 0.5) * (window.devicePixelRatio || 1) > 800 ? 1600 : 800;
+  var saveData = navigator.connection && navigator.connection.saveData;
+  var sets = WAYS.map(function () { return { speaker: [], plug: [] }; });
+  var idx = 0, frame = 0, prevIdx = -1, fade = 1, shown = false;
 
-  function rr(w, h, r) {
-    var s = new THREE.Shape(), x = -w / 2, y = -h / 2;
-    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
-    s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
-    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s;
+  function pad(i) { return (i < 10 ? '0' : '') + i; }
+  function url(w, what, i) { return 'cue/turntable/' + WAYS[w].key + '/' + what + '-' + (what === 'plug' ? size / 2 : size) + '/' + pad(i) + '.webp'; }
+  function order() {
+    var out = [0], seen = { 0: 1 }, step = N;
+    while (step > 1) {
+      step = step / 2;
+      for (var x = 0; x < N; x += step) { var i = Math.round(x) % N; if (!seen[i]) { seen[i] = 1; out.push(i); } }
+    }
+    for (var j = 0; j < N; j++) if (!seen[j]) out.push(j);
+    return out;
   }
-  function ext(shape, depth, bevel) {
-    var g = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 20 });
-    return g;
+  var ORDER = order(), queue = [], active = 0;
+  function enqueue(w, first) {
+    var jobs = [];
+    ORDER.forEach(function (i) { jobs.push([w, 'speaker', i]); if (i % 2 === 0) jobs.push([w, 'plug', i]); });
+    ORDER.forEach(function (i) { if (i % 2) jobs.push([w, 'plug', i]); });
+    queue = first ? jobs.concat(queue) : queue.concat(jobs);
+    pump();
   }
-  var speaker = new THREE.Group(); scene.add(speaker);
-  var body = new THREE.Mesh(ext(rr(280, 148, 28), 86, 2), mFabric); body.geometry.translate(0, 0, -43); body.position.y = -11; speaker.add(body);
-  var oak = new THREE.Mesh(ext(rr(280, 90, 30), 20, 2), mOak); oak.rotation.x = -Math.PI / 2; oak.position.set(0, 63, 0); speaker.add(oak);
-  var oakG = oak.geometry; oakG.translate(0, 0, 0);
-  var seam = new THREE.Mesh(new THREE.BoxGeometry(270, 2.2, 95.6), mGlow); seam.position.y = 62.4; speaker.add(seam);
-  var line = new THREE.Mesh(new THREE.BoxGeometry(76, 2, 1), mGlow); line.position.set(0, -58, 45.4); speaker.add(line);
-  var plinth = new THREE.Mesh(new THREE.BoxGeometry(240, 5, 66), mDark); plinth.position.y = -87.5; speaker.add(plinth);
-  var dishRing = new THREE.Mesh(new THREE.RingGeometry(21, 23, 48), mDish); dishRing.rotation.x = -Math.PI / 2; dishRing.position.set(86, 85.15, 0); speaker.add(dishRing);
-  var dishDot = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), mDish); dishDot.rotation.x = -Math.PI / 2; dishDot.position.set(86, 85.2, 0); speaker.add(dishDot);
-
-  var plug = new THREE.Group(); plug.position.set(160, 128, -30); scene.add(plug);
-  var pf = new THREE.Mesh(ext(rr(64, 64, 15), 18, 1.5), mOak); pf.geometry.translate(0, 0, -9); plug.add(pf);
-  var pface = new THREE.Mesh(ext(rr(54, 54, 11), 1.2, 0.5), mFabric); pface.position.z = 10.6; plug.add(pface);
-  var pline = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 0.6), mGlow); pline.position.set(0, -17, 12.6); plug.add(pline);
-
-  var shadowTex = tex(256, 128, function (g, w, h) {
-    var r = g.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w / 2);
-    r.addColorStop(0, 'rgba(60,44,30,0.42)'); r.addColorStop(1, 'rgba(60,44,30,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h);
-  });
-  shadowTex.wrapS = shadowTex.wrapT = THREE.ClampToEdgeWrapping; shadowTex.repeat.set(1, 1);
-  var shadow = new THREE.Mesh(new THREE.PlaneGeometry(470, 190), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, -91, 0); scene.add(shadow);
-
-  scene.position.x = -22;
-
-  /* colourways */
-  var idx = 0, curF = col(WAYS[0].fabric), curO = col(WAYS[0].oak);
-  var dotsWrap = host.querySelector('.dots'), dotEls = [];
-  function setWay(i) {
-    idx = (i + WAYS.length) % WAYS.length;
-    dotEls.forEach(function (d, k) { d.setAttribute('aria-pressed', k === idx ? 'true' : 'false'); });
-    flash = 1;
+  function pump() {
+    while (active < 6 && queue.length) {
+      var job = queue.shift(), list = sets[job[0]][job[1]];
+      if (list[job[2]]) continue;
+      load(job[0], job[1], job[2]);
+    }
   }
-  if (dotsWrap) {
-    WAYS.forEach(function (w, k) {
-      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', w.name); b.setAttribute('aria-pressed', k === 0 ? 'true' : 'false');
-      b.style.background = '#' + ('000000' + w.fabric.toString(16)).slice(-6);
-      b.addEventListener('click', function () { setWay(k); idle = 0; });
-      dotsWrap.appendChild(b); dotEls.push(b);
-    });
+  function load(w, what, i) {
+    var im = new Image();
+    active++;
+    im.decoding = 'async';
+    sets[w][what][i] = im;
+    im.onload = function () {
+      im.ok = true; active--; pump();
+      if (w === idx || w === prevIdx) draw();
+    };
+    im.onerror = function () { active--; pump(); };
+    im.src = url(w, what, i);
   }
-  var flash = 0;
+  function nearest(list, i) {
+    for (var d = 0; d <= N / 2; d++) {
+      var a = list[(i + d) % N], b = list[(i - d + N) % N];
+      if (a && a.ok) return a;
+      if (b && b.ok) return b;
+    }
+    return null;
+  }
 
-  /* sizing */
+  var W = 0, H = 0;
   function resize() {
-    var w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
-    var need = 430, d = Math.max(860, need / (2 * Math.tan(12 * Math.PI / 180) * camera.aspect));
-    camera.position.set(0, 60, d); camera.lookAt(0, 22, 0);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = host.clientWidth; H = host.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
   }
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
-  resize();
+  function shadow(x, y, sw) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, 0.09);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, sw * 0.4);
+    g.addColorStop(0, 'rgba(60, 44, 30, 0.34)');
+    g.addColorStop(0.6, 'rgba(60, 44, 30, 0.14)');
+    g.addColorStop(1, 'rgba(60, 44, 30, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(-sw * 0.4, -sw * 0.4, sw * 0.8, sw * 0.8);
+    ctx.restore();
+  }
+  function paint(w, alpha) {
+    var sp = nearest(sets[w].speaker, frame), pl = nearest(sets[w].plug, frame);
+    if (!sp) return false;
+    var narrow = W < 600 || W / H > 1.1;
+    var sw = Math.min(W * (narrow ? 0.86 : 0.98), H * (narrow ? 0.78 : 0.62) * SP_ASPECT), sh = sw / SP_ASPECT;
+    var cx = W * (narrow ? 0.44 : 0.47), by = H * (narrow ? 0.9 : 0.86);
+    ctx.globalAlpha = alpha;
+    shadow(cx, by - sh * 0.155, sw);
+    ctx.drawImage(sp, cx - sw / 2, by - sh, sw, sh);
+    if (pl) {
+      var ps = sw * PLUG_SCALE;
+      ctx.drawImage(pl, W * (narrow ? 0.86 : 0.8) - ps / 2, by - sh - ps * (narrow ? 0.62 : 1.05), ps, ps);
+    }
+    ctx.globalAlpha = 1;
+    return true;
+  }
+  function draw() {
+    if (!W) return;
+    ctx.clearRect(0, 0, W, H);
+    if (fade < 1 && prevIdx >= 0) paint(prevIdx, 1 - fade);
+    if (paint(idx, prevIdx >= 0 ? fade : 1) && !shown) { shown = true; host.classList.add('on'); }
+  }
 
-  /* interaction: drag turns it, a long swipe changes colour */
-  var rot = 0, vel = 0, dragging = false, lastX = 0, total = 0, idle = 0, px = 0, py = 0, tx = 0, ty = 0, clock = 0;
+  WAYS.forEach(function (way, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.style.background = way.swatch;
+    b.setAttribute('aria-label', way.name);
+    b.addEventListener('click', function () { setWay(i); });
+    b.addEventListener('pointerenter', function () { if (!sets[i].speaker[0]) enqueue(i, true); });
+    dots.appendChild(b);
+  });
+  var buttons = dots.querySelectorAll('button');
+  function mark() { for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute('aria-pressed', i === idx ? 'true' : 'false'); }
+  function setWay(i) {
+    i = (i + WAYS.length) % WAYS.length;
+    if (i === idx) return;
+    enqueue(i, true);
+    prevIdx = idx; idx = i; mark();
+    if (reduce) { fade = 1; prevIdx = -1; draw(); return; }
+    fade = 0;
+    var t0 = performance.now();
+    (function step(t) {
+      fade = Math.min(1, (t - t0) / 260); draw();
+      if (fade < 1) requestAnimationFrame(step); else prevIdx = -1;
+    })(t0);
+  }
+  mark();
+
+  host.tabIndex = 0;
+  host.setAttribute('role', 'group');
+  host.setAttribute('aria-label', 'Cue speaker. Drag or use the arrow keys to turn it.');
+  var dragging = false, startX = 0, startFrame = 0, total = 0, lastX = 0, lastT = 0, vel = 0, spin = 0;
+  function perPx() { return N / Math.max(320, W * 1.4); }
+  function setFrame(f) { frame = ((Math.round(f) % N) + N) % N; draw(); }
   host.addEventListener('pointerdown', function (e) {
-    if (e.target.tagName === 'BUTTON') return;
-    dragging = true; lastX = e.clientX; total = 0; vel = 0; host.setPointerCapture(e.pointerId); host.classList.add('grab');
+    if (e.target.tagName === 'BUTTON' || e.button > 0) return;
+    dragging = true; startX = lastX = e.clientX; lastT = e.timeStamp; startFrame = frame; total = 0; vel = 0;
+    cancelAnimationFrame(spin);
+    host.setPointerCapture(e.pointerId); host.classList.add('grab');
   });
   host.addEventListener('pointermove', function (e) {
-    var r = host.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5;
     if (!dragging) return;
-    var dx = e.clientX - lastX; lastX = e.clientX; total += dx; rot += dx * 0.012; vel = dx * 0.012; idle = 0;
+    var dt = Math.max(1, e.timeStamp - lastT);
+    vel = (e.clientX - lastX) / dt; lastX = e.clientX; lastT = e.timeStamp;
+    total = e.clientX - startX;
+    setFrame(startFrame + total * perPx());
   });
   function end() {
-    if (!dragging) return; dragging = false; host.classList.remove('grab');
-    if (Math.abs(total) > host.clientWidth * 0.45) setWay(idx + (total < 0 ? 1 : -1));
+    if (!dragging) return;
+    dragging = false; host.classList.remove('grab');
+    if (Math.abs(total) >= W * 0.45) { setWay(idx + (total < 0 ? 1 : -1)); return; }
+    if (reduce || Math.abs(vel) < 0.2) return;
+    var pos = frame, v = vel * 16 * perPx();
+    (function coast() {
+      v *= 0.92; pos += v; setFrame(pos);
+      if (Math.abs(v) > 0.05) spin = requestAnimationFrame(coast);
+    })();
   }
-  host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
-  host.addEventListener('pointerleave', function () { tx = 0; ty = 0; });
+  host.addEventListener('pointerup', end);
+  host.addEventListener('pointercancel', end);
+  host.addEventListener('keydown', function (e) {
+    if (e.target !== host) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); setFrame(frame + (e.key === 'ArrowRight' ? 3 : -3)); }
+  });
 
-  function frame() {
-    clock += 0.016; idle += 0.016;
-    if (!dragging) {
-      rot += vel; vel *= 0.94;
-      if (idle > 1.6 && Math.abs(vel) < 0.004) { var target = Math.round(rot / (Math.PI * 2)) * Math.PI * 2; rot += (target - rot) * 0.05; }
-    }
-    var sway = reduce ? 0 : Math.sin(clock * 0.8) * 0.05 * Math.min(1, Math.max(0, 1 - Math.abs(vel) * 40));
-    speaker.rotation.y = rot + sway;
-    px += (tx - px) * 0.08; py += (ty - py) * 0.08;
-    speaker.rotation.x = -0.04 + py * 0.08;
-    plug.rotation.y = px * 0.35; plug.rotation.x = py * 0.15;
-    var tf = col(WAYS[idx].fabric), to = col(WAYS[idx].oak);
-    curF.lerp(tf, 0.12); curO.lerp(to, 0.12); mFabric.color.copy(curF); mOak.color.copy(curO);
-    flash *= 0.9; mGlow.color.setRGB(1, 0.95 + 0.05 * flash, 0.88 + 0.12 * flash);
-    line.scale.x = 1 + flash * 0.25; pline.scale.x = 1 + flash * 0.25;
-    renderer.render(scene, camera);
+  load(0, 'speaker', 0);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
+  resize();
+  var started = false;
+  function start() {
+    if (started) return;
+    started = true;
+    enqueue(0);
+    if (saveData) return;
+    var rest = function () { enqueue(1); enqueue(2); };
+    if (window.requestIdleCallback) window.requestIdleCallback(rest, { timeout: 4000 }); else setTimeout(rest, 2000);
   }
-  var running = false, raf = 0;
-  function loop() { frame(); raf = requestAnimationFrame(loop); }
-  function start() { if (!running) { running = true; loop(); } }
-  function stop() { running = false; cancelAnimationFrame(raf); }
-  if (window.IntersectionObserver) new IntersectionObserver(function (es) { es[0].isIntersecting ? start() : stop(); }).observe(host); else start();
-  frame();
-  host.classList.add('on');
+  if (window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); start(); } }, { rootMargin: '150% 0px' });
+    io.observe(host);
+  } else start();
 })();
