@@ -121,6 +121,7 @@ a { color: inherit; }
 /* screen 2: the speaker is a live 3D model you can turn */
 .s2-3d { position: absolute; left: 0; top: 0; width: 50%; height: 100%; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
 .s2-3d.grab { cursor: grabbing; }
+.s2-3d:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
 .s2-3d canvas { display: block; width: 100%; height: 100%; }
 .s2-3d .s2-photo { width: 100%; height: 100%; }
 .s2-3d.on .s2-photo { display: none; }
