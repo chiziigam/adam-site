@@ -67,7 +67,7 @@
     return null;
   }
 
-  var W = 0, H = 0;
+  var W = 0, H = 0, good = -1;
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = host.clientWidth; H = host.clientHeight;
@@ -107,7 +107,10 @@
     if (!W) return;
     ctx.clearRect(0, 0, W, H);
     if (fade < 1 && prevIdx >= 0) paint(prevIdx, 1 - fade);
-    if (paint(idx, prevIdx >= 0 ? fade : 1) && !shown) { shown = true; host.classList.add('on'); }
+    if (paint(idx, prevIdx >= 0 ? fade : 1)) {
+      good = idx;
+      if (!shown) { shown = true; host.classList.add('on'); }
+    } else if (good >= 0) paint(good, 1);
   }
 
   WAYS.forEach(function (way, i) {
